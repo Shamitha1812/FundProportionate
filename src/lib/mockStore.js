@@ -1,24 +1,124 @@
 export const VALID_CHANNELS = ['UPI', 'IMPS', 'NEFT'];
 
 export const SEED_ACCOUNTS = [
-  { id: 'victim', name: 'Victim', role: 'Normal customer', bank: 'Horizon Bank', balance: 60000, opening_balance: 60000 },
-  { id: 'fraudster', name: 'Fraudster', role: 'Fraud account', bank: 'Metro Pay Bank', balance: 2000, opening_balance: 2000 },
-  { id: 'mule', name: 'Mule', role: 'Mule account', bank: 'Apex Bank', balance: 8000, opening_balance: 8000 },
-  { id: 'ravi', name: "Ravi's Shop", role: 'Innocent merchant', bank: 'Janata Coop Bank', balance: 10000, opening_balance: 10000 },
-  { id: 'judge', name: 'Judge Customer', role: 'Honest customer', bank: 'Crest Bank', balance: 30000, opening_balance: 30000 },
-  { id: 'supplier', name: 'Supplier', role: 'Automatic', bank: 'TradeLink Bank', balance: 0, opening_balance: 0 },
+  {
+    id: 'victim',
+    name: 'Aarav Sharma',
+    role: 'Normal customer',
+    bank: 'Horizon Bank',
+    balance: 60000,
+    opening_balance: 60000,
+    upi: 'aarav.sharma@horizon',
+    acctMask: '•••• 1042',
+    accountType: 'Savings Account',
+  },
+  {
+    id: 'fraudster',
+    name: 'Vikram Rao',
+    role: 'Fraud account',
+    bank: 'Metro Pay Bank',
+    balance: 2000,
+    opening_balance: 2000,
+    upi: 'vikram.rao@metropay',
+    acctMask: '•••• 3819',
+    accountType: 'Current Account',
+  },
+  {
+    id: 'mule',
+    name: 'Suresh Verma',
+    role: 'Mule account',
+    bank: 'Apex Bank',
+    balance: 8000,
+    opening_balance: 8000,
+    upi: 'suresh.verma@apex',
+    acctMask: '•••• 7724',
+    accountType: 'Savings Account',
+  },
+  {
+    id: 'ravi',
+    name: "Ravi's Shop",
+    role: 'Innocent merchant',
+    bank: 'Janata Coop Bank',
+    balance: 10000,
+    opening_balance: 10000,
+    upi: 'ravishop@janata',
+    acctMask: '•••• 5508',
+    accountType: 'Merchant Account',
+  },
+  {
+    id: 'judge',
+    name: 'Honest Customer',
+    role: 'Judge customer',
+    bank: 'Crest Bank',
+    balance: 30000,
+    opening_balance: 30000,
+    upi: 'honest.customer@crest',
+    acctMask: '•••• 6190',
+    accountType: 'Savings Account',
+  },
+  {
+    id: 'supplier',
+    name: 'Ramesh Patel',
+    role: 'Wholesale supplier',
+    bank: 'TradeLink Bank',
+    balance: 0,
+    opening_balance: 0,
+    upi: 'ramesh.patel@yessim',
+    acctMask: '•••• 4821',
+    accountType: 'Current Account',
+  },
 ];
 
 export const STORY_TRANSFERS = [
-  { from: 'victim', to: 'fraudster', amount: 50000, channel: 'UPI', label: 'Victim → Fraudster ₹50,000' },
-  { from: 'fraudster', to: 'mule', amount: 45000, channel: 'IMPS', label: 'Fraudster → Mule ₹45,000' },
-  { from: 'mule', to: 'ravi', amount: 5000, channel: 'UPI', label: 'Mule → Ravi ₹5,000' },
-  { from: 'ravi', to: 'supplier', amount: 12000, channel: 'NEFT', label: 'Ravi → Supplier ₹12,000' },
-  { from: 'judge', to: 'ravi', amount: 20000, channel: 'UPI', label: 'Judge → Ravi ₹20,000' },
+  {
+    from: 'victim',
+    to: 'fraudster',
+    focusId: 'fraudster',
+    amount: 50000,
+    channel: 'UPI',
+    label: 'Aarav Sharma → Vikram Rao ₹50,000 (UPI)',
+    narration: 'Step 1: Aarav Sharma sends 50,000 rupees to Vikram Rao through U P I.',
+  },
+  {
+    from: 'fraudster',
+    to: 'mule',
+    focusId: 'mule',
+    amount: 45000,
+    channel: 'IMPS',
+    label: 'Vikram Rao → Suresh Verma ₹45,000 (IMPS)',
+    narration: 'Step 2: Vikram Rao transfers 45,000 rupees to Suresh Verma through I M P S.',
+  },
+  {
+    from: 'mule',
+    to: 'ravi',
+    focusId: 'ravi',
+    amount: 5000,
+    channel: 'UPI',
+    label: "Suresh Verma → Ravi's Shop ₹5,000 (UPI)",
+    narration: "Step 3: Suresh Verma pays 5,000 rupees to Ravi's Shop through U P I.",
+  },
+  {
+    from: 'ravi',
+    to: 'supplier',
+    focusId: 'ravi',
+    amount: 12000,
+    channel: 'NEFT',
+    label: "Ravi's Shop → Ramesh Patel ₹12,000 (NEFT)",
+    narration: "Step 4: Ravi's Shop pays 12,000 rupees to wholesale supplier Ramesh Patel through N E F T, dropping Ravi's balance to 3,000 rupees.",
+  },
+  {
+    from: 'judge',
+    to: 'ravi',
+    focusId: 'ravi',
+    amount: 20000,
+    channel: 'UPI',
+    label: "Honest Customer → Ravi's Shop ₹20,000 (UPI)",
+    narration: "Step 5: An honest customer pays 20,000 rupees to Ravi's Shop through U P I, bringing Ravi's balance to 23,000 rupees.",
+  },
 ];
 
-const STORAGE_KEY = 'fundtrace_mock_state_v1';
-const CHANNEL_NAME = 'fundtrace_mock_sync_v1';
+const STORAGE_KEY = 'fundtrace_mock_state_v2';
+const CHANNEL_NAME = 'fundtrace_mock_sync_v2';
 
 function cloneSeed() {
   return {
@@ -114,6 +214,38 @@ export function createMockStore({ persist = true } = {}) {
     }
   }
 
+  async function addPayee({ name, bank = 'External Bank', upiId = '', accountNumber = '', ifsc = '' }) {
+    const cleanName = String(name || '').trim();
+    if (!cleanName) {
+      return { ok: false, account: null, reason: 'Recipient name is required.' };
+    }
+
+    const cleanUpi = String(upiId || '').trim();
+    const cleanAccNum = String(accountNumber || '').replace(/\s+/g, '');
+    const cleanIfsc = String(ifsc || '').trim().toUpperCase();
+    const cleanBank = String(bank || '').trim() || (cleanIfsc ? `IFSC ${cleanIfsc}` : 'External Bank');
+
+    const id = `payee-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '') || 'payee';
+    const maskDigits = cleanAccNum ? cleanAccNum.slice(-4).padStart(4, '0') : String(Math.floor(1000 + Math.random() * 9000));
+
+    const account = {
+      id,
+      name: cleanName,
+      role: 'External recipient',
+      bank: cleanBank,
+      balance: 0,
+      opening_balance: 0,
+      upi: cleanUpi || `${slug}@yessim`,
+      acctMask: `•••• ${maskDigits}`,
+      accountType: 'External Account',
+    };
+
+    internal.accounts.push(account);
+    emit(true);
+    return { ok: true, account: { ...account }, reason: null };
+  }
+
   async function submitTransfer({ from, to, amount, channel }) {
     const amt = Number(amount);
     if (!Number.isFinite(amt) || amt <= 0 || !Number.isInteger(amt)) {
@@ -207,6 +339,7 @@ export function createMockStore({ persist = true } = {}) {
 
   return {
     getState,
+    addPayee,
     submitTransfer,
     subscribe,
     resetDemo,

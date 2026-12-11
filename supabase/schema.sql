@@ -145,14 +145,48 @@ BEGIN
   VALUES (1, 0, FALSE);
 
   INSERT INTO accounts (id, name, role, bank, balance, opening_balance) VALUES
-    ('victim', 'Victim', 'Normal customer', 'Horizon Bank', 60000, 60000),
-    ('fraudster', 'Fraudster', 'Fraud account', 'Metro Pay Bank', 2000, 2000),
-    ('mule', 'Mule', 'Mule account', 'Apex Bank', 8000, 8000),
+    ('victim', 'Aarav Sharma', 'Normal customer', 'Horizon Bank', 60000, 60000),
+    ('fraudster', 'Vikram Rao', 'Fraud account', 'Metro Pay Bank', 2000, 2000),
+    ('mule', 'Suresh Verma', 'Mule account', 'Apex Bank', 8000, 8000),
     ('ravi', 'Ravi''s Shop', 'Innocent merchant', 'Janata Coop Bank', 10000, 10000),
-    ('judge', 'Judge Customer', 'Honest customer', 'Crest Bank', 30000, 30000),
-    ('supplier', 'Supplier', 'Automatic', 'TradeLink Bank', 0, 0);
+    ('judge', 'Honest Customer', 'Judge customer', 'Crest Bank', 30000, 30000),
+    ('supplier', 'Ramesh Patel', 'Wholesale supplier', 'TradeLink Bank', 0, 0);
 
   RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+-- Register a new beneficiary/payee from the Phone App
+CREATE OR REPLACE FUNCTION add_payee(
+  p_name TEXT,
+  p_bank TEXT DEFAULT 'External Bank'
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_id TEXT;
+  v_acc accounts%ROWTYPE;
+BEGIN
+  IF p_name IS NULL OR length(trim(p_name)) = 0 THEN
+    RETURN jsonb_build_object('ok', false, 'account', null, 'reason', 'Recipient name is required.');
+  END IF;
+
+  v_id := 'payee-' || substr(md5(random()::text || clock_timestamp()::text), 1, 8);
+
+  INSERT INTO accounts (id, name, role, bank, balance, opening_balance)
+  VALUES (
+    v_id,
+    trim(p_name),
+    'External recipient',
+    COALESCE(NULLIF(trim(p_bank), ''), 'External Bank'),
+    0,
+    0
+  )
+  RETURNING * INTO v_acc;
+
+  RETURN jsonb_build_object('ok', true, 'account', to_jsonb(v_acc), 'reason', null);
 END;
 $$;
 
@@ -191,6 +225,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON accounts, transactions, decisions, clock
 GRANT EXECUTE ON FUNCTION transfer(TEXT, TEXT, INTEGER, TEXT) TO anon;
 GRANT EXECUTE ON FUNCTION reset_demo() TO anon;
 GRANT EXECUTE ON FUNCTION report_1930() TO anon;
+GRANT EXECUTE ON FUNCTION add_payee(TEXT, TEXT) TO anon;
 
 -- Enable Realtime
 ALTER TABLE accounts REPLICA IDENTITY FULL;

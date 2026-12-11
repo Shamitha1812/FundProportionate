@@ -7,12 +7,12 @@ import { computePolicies } from './policies.js';
 import { buildNotice } from './notice.js';
 
 const SEED_ACCOUNTS = [
-  { id: 'victim', name: 'Victim', role: 'Normal customer', bank: 'Horizon Bank', balance: 60000, opening_balance: 60000 },
-  { id: 'fraudster', name: 'Fraudster', role: 'Fraud account', bank: 'Metro Pay Bank', balance: 2000, opening_balance: 2000 },
-  { id: 'mule', name: 'Mule', role: 'Mule account', bank: 'Apex Bank', balance: 8000, opening_balance: 8000 },
+  { id: 'victim', name: 'Aarav Sharma', role: 'Normal customer', bank: 'Horizon Bank', balance: 60000, opening_balance: 60000 },
+  { id: 'fraudster', name: 'Vikram Rao', role: 'Fraud account', bank: 'Metro Pay Bank', balance: 2000, opening_balance: 2000 },
+  { id: 'mule', name: 'Suresh Verma', role: 'Mule account', bank: 'Apex Bank', balance: 8000, opening_balance: 8000 },
   { id: 'ravi', name: "Ravi's Shop", role: 'Innocent merchant', bank: 'Janata Coop Bank', balance: 10000, opening_balance: 10000 },
-  { id: 'judge', name: 'Judge Customer', role: 'Honest customer', bank: 'Crest Bank', balance: 30000, opening_balance: 30000 },
-  { id: 'supplier', name: 'Supplier', role: 'Automatic', bank: 'TradeLink Bank', balance: 0, opening_balance: 0 },
+  { id: 'judge', name: 'Honest Customer', role: 'Judge customer', bank: 'Crest Bank', balance: 30000, opening_balance: 30000 },
+  { id: 'supplier', name: 'Ramesh Patel', role: 'Wholesale supplier', bank: 'TradeLink Bank', balance: 0, opening_balance: 0 },
 ];
 
 const STORY_TXS = [
@@ -35,7 +35,7 @@ test('seed story produces expected Ravi numbers', () => {
   assert.equal(result.free, 20000);
   assert.equal(result.leads.length, 1);
   assert.equal(result.leads[0].toId, 'supplier');
-  assert.equal(result.leads[0].toName, 'Supplier');
+  assert.equal(result.leads[0].toName, 'Ramesh Patel');
   assert.equal(result.leads[0].hi, 5000);
   assert.equal(result.leads[0].txId, 'T104');
 });

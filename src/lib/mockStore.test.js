@@ -46,3 +46,28 @@ test('mockStore preserves total money across story transfers and reset', async (
   const afterResetTotal = s.getState().accounts.reduce((sum, a) => sum + a.balance, 0);
   assert.equal(afterResetTotal, initialTotal);
 });
+
+test('mockStore addPayee registers a new beneficiary and allows transfer', async () => {
+  const s = createMockStore({ persist: false });
+  const initialTotal = s.getState().accounts.reduce((sum, a) => sum + a.balance, 0);
+
+  const created = await s.addPayee({
+    name: 'Kiran Dairy',
+    bank: 'State Coop Bank',
+    upiId: 'kirandairy@upi',
+  });
+  assert.equal(created.ok, true);
+  assert.equal(created.account.name, 'Kiran Dairy');
+
+  const txRes = await s.submitTransfer({
+    from: 'ravi',
+    to: created.account.id,
+    amount: 2500,
+    channel: 'UPI',
+  });
+  assert.equal(txRes.ok, true);
+
+  const totalAfter = s.getState().accounts.reduce((sum, a) => sum + a.balance, 0);
+  assert.equal(totalAfter, initialTotal);
+  assert.equal(s.getState().accounts.find((a) => a.id === created.account.id).balance, 2500);
+});

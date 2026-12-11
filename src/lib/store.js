@@ -66,6 +66,23 @@ function createSupabaseStore() {
       .subscribe();
   }
 
+  async function addPayee({ name, bank = 'External Bank', ifsc = '' }) {
+    const cleanName = String(name || '').trim();
+    if (!cleanName) {
+      return { ok: false, account: null, reason: 'Recipient name is required.' };
+    }
+    const cleanBank = String(bank || '').trim() || (ifsc ? `IFSC ${String(ifsc).toUpperCase()}` : 'External Bank');
+    const { data, error } = await supabase.rpc('add_payee', {
+      p_name: cleanName,
+      p_bank: cleanBank,
+    });
+    if (error) {
+      return { ok: false, account: null, reason: error.message || 'Could not add recipient.' };
+    }
+    await refresh();
+    return data || { ok: false, account: null, reason: 'No response from add_payee().' };
+  }
+
   async function submitTransfer({ from, to, amount, channel }) {
     const amt = Number(amount);
     if (!Number.isFinite(amt) || amt <= 0 || !Number.isInteger(amt)) {
@@ -137,6 +154,7 @@ function createSupabaseStore() {
 
   return {
     getState,
+    addPayee,
     submitTransfer,
     subscribe,
     resetDemo,

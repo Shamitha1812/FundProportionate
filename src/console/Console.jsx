@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldAlert, Sun, Moon, Smartphone, Landmark, Radio } from 'lucide-react';
 import { store } from '../lib/store.js';
-import { propagateLedger } from '../engine/ledger.js';
+import { propagateLedger, sortTransactions } from '../engine/ledger.js';
 import { recommendHold } from '../engine/hold.js';
 import { computePolicies } from '../engine/policies.js';
+import { formatTransferNarration, speakText, stopSpeaking } from '../lib/voice.js';
 import Tank from './Tank.jsx';
 import HoldPanel from './HoldPanel.jsx';
 import Compare from './Compare.jsx';
@@ -20,6 +21,10 @@ function fmt(n) {
 export default function Console() {
   const [state, setState] = useState(() => store.getState());
   const [selectedId, setSelectedId] = useState('ravi');
+  const [storyStatus, setStoryStatus] = useState(null);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [isPlayingStory, setIsPlayingStory] = useState(false);
+  const lastAnnouncedTxCountRef = useRef(state.transactions.length);
   const [dark, setDark] = useState(() => {
     try {
       const saved = localStorage.getItem('fundtrace_theme');
@@ -32,6 +37,35 @@ export default function Console() {
   useEffect(() => {
     return store.subscribe((next) => setState(next));
   }, []);
+
+  // Real-time voice narration for live transactions arriving from phones or Judge QR
+  useEffect(() => {
+    const count = state.transactions.length;
+    if (count === 0) {
+      lastAnnouncedTxCountRef.current = 0;
+      return;
+    }
+    if (isPlayingStory) {
+      lastAnnouncedTxCountRef.current = count;
+      return;
+    }
+    if (count > lastAnnouncedTxCountRef.current) {
+      const sorted = sortTransactions(state.transactions);
+      const newest = sorted[sorted.length - 1];
+      lastAnnouncedTxCountRef.current = count;
+      if (newest) {
+        // Focus the affected account (keep Ravi focused if Ravi sent or received)
+        if (newest.from_id === 'ravi' || newest.to_id === 'ravi') {
+          setSelectedId('ravi');
+        } else {
+          setSelectedId(newest.to_id);
+        }
+        if (voiceEnabled) {
+          speakText(formatTransferNarration(newest, state.accounts), { enabled: true });
+        }
+      }
+    }
+  }, [state.transactions, state.accounts, isPlayingStory, voiceEnabled]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -136,7 +170,18 @@ export default function Console() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <DemoControls store={store} transactions={state.transactions} />
+            <DemoControls
+              store={store}
+              transactions={state.transactions}
+              onSelectAccount={setSelectedId}
+              onStoryStatus={setStoryStatus}
+              voiceEnabled={voiceEnabled}
+              onToggleVoice={() => {
+                if (voiceEnabled) stopSpeaking();
+                setVoiceEnabled((v) => !v);
+              }}
+              onPlayingChange={setIsPlayingStory}
+            />
 
             <Link
               to="/phone"
@@ -160,6 +205,19 @@ export default function Console() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {storyStatus && (
+          <div
+            className={`lg:col-span-12 rounded-2xl px-4 py-3 border flex items-center justify-between gap-3 text-sm font-bold ${
+              storyStatus.done
+                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200'
+                : 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200'
+            }`}
+          >
+            <span>
+              Story Step {storyStatus.stepIndex} / {storyStatus.total}: {storyStatus.label}
+            </span>
+          </div>
+        )}
         {/* Left: Account List */}
         <aside className="lg:col-span-4 xl:col-span-3 space-y-3">
           <div className="flex items-center justify-between px-1">
@@ -249,7 +307,7 @@ export default function Console() {
 
             {/* Tank & HoldPanel */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-              <Tank result={holdResult} />
+              <Tank account={selectedAccount} result={holdResult} />
               <HoldPanel
                 result={holdResult}
                 policies={policies}

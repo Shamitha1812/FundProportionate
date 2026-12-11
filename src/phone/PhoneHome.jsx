@@ -1,19 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldAlert, Send, History as HistoryIcon, ShieldCheck, RefreshCw } from 'lucide-react';
+import { ShieldAlert, Send, History as HistoryIcon, ShieldCheck, RefreshCw, CreditCard } from 'lucide-react';
 import { store } from '../lib/store.js';
 import RolePicker from './RolePicker.jsx';
 import SendMoney from './SendMoney.jsx';
 import History from './History.jsx';
 import HoldScreen from './HoldScreen.jsx';
+import { getAccountDisplayMeta } from './accountMeta.js';
 
 const ROLE_STORAGE_KEY = 'fundtrace_phone_role';
-
-const ROLE_BADGES = {
-  victim: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
-  fraudster: 'bg-rose-500/20 text-rose-300 border-rose-400/30',
-  mule: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
-  ravi: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
-};
 
 export default function PhoneHome() {
   const [state, setState] = useState(() => store.getState());
@@ -55,6 +49,7 @@ export default function PhoneHome() {
     return <RolePicker accounts={state.accounts} onSelect={handleSelectRole} />;
   }
 
+  const meta = getAccountDisplayMeta(account);
   const latestDecision = state.decisions
     .filter((d) => d.account_id === account.id)
     .slice(-1)[0];
@@ -68,51 +63,59 @@ export default function PhoneHome() {
           <span>SIMULATED – no real money</span>
         </div>
 
-        {/* Account Header */}
-        <header className="p-4 border-b border-slate-800 bg-slate-900/95">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg font-extrabold text-white">{account.name}</h1>
-                <span
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
-                    ROLE_BADGES[account.id] || 'bg-slate-800 text-slate-300 border-slate-700'
-                  }`}
-                >
-                  {account.role}
-                </span>
+        {/* Fintech Banking Card Header */}
+        <header className="p-4 border-b border-slate-800 bg-slate-900/95 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow">
+                {meta.initials}
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">{account.bank}</p>
+              <div className="min-w-0">
+                <h1 className="text-base font-extrabold text-white truncate">{account.name}</h1>
+                <p className="text-xs text-slate-400 truncate">
+                  {account.bank} • {meta.accountType}
+                </p>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={handleClearRole}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 shrink-0"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Switch
             </button>
           </div>
 
-          <div className="mt-4 p-4 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-800/50 border border-slate-700">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Account Balance
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-950 via-slate-800 to-slate-900 border border-indigo-500/30 shadow-lg">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-indigo-200/80">
+              <span className="uppercase tracking-wider">Available Balance</span>
+              <span className="flex items-center gap-1 font-mono">
+                <CreditCard className="w-3.5 h-3.5" />
+                {meta.acctMask}
+              </span>
             </div>
-            <div className="text-3xl font-extrabold text-white mt-0.5">
+
+            <div className="text-3xl font-black text-white mt-1 tracking-tight">
               ₹{Number(account.balance).toLocaleString('en-IN')}
             </div>
+
+            <div className="text-[11px] text-slate-300/80 font-mono mt-1">
+              UPI: {meta.upi}
+            </div>
+
             {latestDecision && (
               <button
                 type="button"
                 onClick={() => setTab('hold')}
-                className="mt-2.5 w-full text-left px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 font-semibold flex items-center justify-between"
+                className="mt-3 w-full text-left px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-xs text-amber-200 font-semibold flex items-center justify-between"
               >
                 <span>
                   Hold notice: ₹{Number(latestDecision.hold).toLocaleString('en-IN')} held • ₹
                   {Number(latestDecision.free).toLocaleString('en-IN')} free
                 </span>
-                <span className="underline ml-2">View</span>
+                <span className="underline ml-2 shrink-0">View</span>
               </button>
             )}
           </div>
@@ -125,6 +128,7 @@ export default function PhoneHome() {
               account={account}
               accounts={state.accounts}
               onSubmitTransfer={store.submitTransfer}
+              onAddPayee={store.addPayee}
             />
           )}
           {tab === 'history' && (
@@ -146,12 +150,12 @@ export default function PhoneHome() {
             onClick={() => setTab('send')}
             className={`h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-bold transition ${
               tab === 'send'
-                ? 'bg-indigo-600 text-white'
+                ? 'bg-indigo-600 text-white shadow'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
             }`}
           >
             <Send className="w-4 h-4" />
-            <span>Send</span>
+            <span>Pay</span>
           </button>
 
           <button
@@ -159,12 +163,12 @@ export default function PhoneHome() {
             onClick={() => setTab('history')}
             className={`h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-bold transition ${
               tab === 'history'
-                ? 'bg-indigo-600 text-white'
+                ? 'bg-indigo-600 text-white shadow'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
             }`}
           >
             <HistoryIcon className="w-4 h-4" />
-            <span>History</span>
+            <span>Activity</span>
           </button>
 
           <button
@@ -172,7 +176,7 @@ export default function PhoneHome() {
             onClick={() => setTab('hold')}
             className={`h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-bold transition relative ${
               tab === 'hold'
-                ? 'bg-indigo-600 text-white'
+                ? 'bg-indigo-600 text-white shadow'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
             }`}
           >

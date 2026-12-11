@@ -12,8 +12,10 @@ export default function HoldScreen({ account, decisions }) {
 
   const held = latest ? Number(latest.hold) : 0;
   const available = latest ? Number(latest.free) : Number(account.balance);
+  const total = Math.max(1, held + available);
+  const freePct = Math.round((available / total) * 100);
+  const heldPct = 100 - freePct;
 
-  // Extract transaction IDs like T101, T103 from reason text
   const txIds = latest?.reason ? Array.from(new Set(latest.reason.match(/T\d+/g) || [])) : [];
 
   return (
@@ -70,6 +72,24 @@ export default function HoldScreen({ account, decisions }) {
         </div>
       ) : latest ? (
         <div className="space-y-3">
+          {/* Free vs Held Visual Split Bar */}
+          <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-2">
+            <div className="flex justify-between text-[11px] font-bold">
+              <span className="text-emerald-400">Free: {freePct}%</span>
+              <span className="text-amber-400">Held: {heldPct}%</span>
+            </div>
+            <div className="h-3 rounded-full bg-slate-900 overflow-hidden flex">
+              <div
+                style={{ width: `${freePct}%` }}
+                className="bg-emerald-500 transition-all duration-500"
+              />
+              <div
+                style={{ width: `${heldPct}%` }}
+                className="bg-amber-500 transition-all duration-500"
+              />
+            </div>
+          </div>
+
           <div className="p-4 rounded-2xl bg-emerald-950/70 border border-emerald-600/60">
             <div className="flex items-center gap-2 text-emerald-300 text-xs font-bold uppercase tracking-wider">
               <CheckCircle2 className="w-4 h-4" />

@@ -13,7 +13,7 @@ export default function History({ account, accounts, transactions }) {
     return (
       <div className="bg-slate-800/60 border border-slate-700 rounded-2xl p-6 text-center text-slate-400 text-sm">
         <Clock className="w-6 h-6 mx-auto mb-2 opacity-60" />
-        No transactions yet for {account.name}.
+        No activity yet for {account.name}.
       </div>
     );
   }
@@ -22,20 +22,22 @@ export default function History({ account, accounts, transactions }) {
     <div className="space-y-2.5">
       <div className="flex items-center justify-between px-1">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Last {recent.length} Transactions (Live)
+          Recent Activity ({recent.length})
         </h3>
+        <span className="text-[11px] text-emerald-400 font-semibold">● Live</span>
       </div>
 
       {recent.map((tx) => {
         const isOutgoing = tx.from_id === account.id;
-        const counterparty = isOutgoing
-          ? accountMap[tx.to_id]?.name || tx.to_id
-          : accountMap[tx.from_id]?.name || tx.from_id;
+        const counterpartyAcc = isOutgoing
+          ? accountMap[tx.to_id]
+          : accountMap[tx.from_id];
+        const counterparty = counterpartyAcc?.name || (isOutgoing ? tx.to_id : tx.from_id);
 
         return (
           <div
             key={tx.id}
-            className="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700 flex items-center justify-between gap-3"
+            className="p-3.5 rounded-2xl bg-slate-800/75 border border-slate-700/90 flex items-center justify-between gap-3 shadow-sm"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div
@@ -53,16 +55,20 @@ export default function History({ account, accounts, transactions }) {
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-white truncate">
-                  {isOutgoing ? `To ${counterparty}` : `From ${counterparty}`}
+                  {isOutgoing ? `Paid ${counterparty}` : `Received from ${counterparty}`}
                 </div>
-                <div className="text-xs text-slate-400">
-                  {tx.id} • {tx.channel} • T+{tx.ts}m
+                <div className="text-xs text-slate-400 flex items-center gap-1.5">
+                  <span className="px-1.5 py-0.2 rounded bg-slate-900 text-slate-300 font-mono text-[10px]">
+                    {tx.id}
+                  </span>
+                  <span>{tx.channel}</span>
+                  <span>• T+{tx.ts}m</span>
                 </div>
               </div>
             </div>
 
             <div
-              className={`text-sm font-bold shrink-0 ${
+              className={`text-sm font-extrabold shrink-0 ${
                 isOutgoing ? 'text-rose-400' : 'text-emerald-400'
               }`}
             >
