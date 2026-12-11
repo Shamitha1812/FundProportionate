@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ShieldAlert, Sun, Moon, Smartphone, Landmark, Radio, Play, Pause } from 'lucide-react';
+import { ShieldAlert, Sun, Moon, Landmark, Radio, Play, Pause, Clock } from 'lucide-react';
 import { store } from '../lib/store.js';
 import { STORY_TRANSFERS } from '../lib/mockStore.js';
 import { propagateLedger, sortTransactions } from '../engine/ledger.js';
@@ -22,6 +21,7 @@ function fmt(n) {
 export default function Console() {
   const [state, setState] = useState(() => store.getState());
   const [selectedId, setSelectedId] = useState('ravi');
+  const [inspectedTx, setInspectedTx] = useState(null);
   const [storyStatus, setStoryStatus] = useState(null);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [isPlayingStory, setIsPlayingStory] = useState(false);
@@ -45,7 +45,11 @@ export default function Console() {
     const count = state.transactions.length;
     if (count === 0) {
       lastAnnouncedTxCountRef.current = 0;
+      setInspectedTx(null);
       return;
+    }
+    if (count !== lastAnnouncedTxCountRef.current) {
+      setInspectedTx(null);
     }
     if (isPlayingStory) {
       lastAnnouncedTxCountRef.current = count;
@@ -93,9 +97,16 @@ export default function Console() {
       .map((tx) => tx.id);
   }, [state.transactions, reported1930]);
 
-  const { accountsState, ledgerRows } = useMemo(
+  const inspectAtTs = inspectedTx ? inspectedTx.ts : null;
+
+  const { ledgerRows } = useMemo(
     () => propagateLedger(state.accounts, state.transactions, seedTxIds),
     [state.accounts, state.transactions, seedTxIds]
+  );
+
+  const { accountsState } = useMemo(
+    () => propagateLedger(state.accounts, state.transactions, seedTxIds, inspectAtTs),
+    [state.accounts, state.transactions, seedTxIds, inspectAtTs]
   );
 
   const selectedAccount =
@@ -107,9 +118,10 @@ export default function Console() {
         state.accounts,
         state.transactions,
         seedTxIds,
-        selectedAccount?.id
+        selectedAccount?.id,
+        inspectAtTs
       ),
-    [state.accounts, state.transactions, seedTxIds, selectedAccount?.id]
+    [state.accounts, state.transactions, seedTxIds, selectedAccount?.id, inspectAtTs]
   );
 
   const policies = useMemo(
@@ -118,9 +130,10 @@ export default function Console() {
         state.accounts,
         state.transactions,
         seedTxIds,
-        selectedAccount?.id
+        selectedAccount?.id,
+        inspectAtTs
       ),
-    [state.accounts, state.transactions, seedTxIds, selectedAccount?.id]
+    [state.accounts, state.transactions, seedTxIds, selectedAccount?.id, inspectAtTs]
   );
 
   const involvedTxIds = useMemo(() => {
@@ -185,14 +198,6 @@ export default function Console() {
               onPlayingChange={setIsPlayingStory}
               controlActionRef={storyControlRef}
             />
-
-            <Link
-              to="/phone"
-              className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5"
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              <span>Phone App</span>
-            </Link>
 
             <button
               type="button"
@@ -382,7 +387,9 @@ export default function Console() {
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-base font-extrabold">{fmt(acc.balance)}</div>
+                      <div className="text-base font-extrabold">
+                        {fmt(st ? st.balance : acc.balance)}
+                      </div>
                       {holdAmt > 0 && (
                         <div
                           className={`text-[11px] font-bold px-2 py-0.5 rounded-full inline-block mt-1 ${
@@ -405,11 +412,30 @@ export default function Console() {
         {/* Right: Selected Account Workbench */}
         {selectedAccount && (
           <section className="lg:col-span-8 xl:col-span-9 space-y-5">
+            {inspectedTx && (
+              <div className="rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-300 dark:border-indigo-700 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-sm font-bold text-indigo-900 dark:text-indigo-200">
+                  <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span>
+                    Inspecting Snapshot after {inspectedTx.id} (T+{inspectedTx.ts}m):{' '}
+                    {inspectedTx.fromName} → {inspectedTx.toName} ({fmt(inspectedTx.amount)})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectedTx(null)}
+                  className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition"
+                >
+                  Back to Live
+                </button>
+              </div>
+            )}
+
             {/* Selected Banner */}
             <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                  Selected Account
+                  {inspectedTx ? `Selected Account @ ${inspectedTx.id}` : 'Selected Account'}
                 </div>
                 <h2 className="text-2xl font-black text-slate-900 dark:text-white">
                   {selectedAccount.name}
@@ -420,10 +446,10 @@ export default function Console() {
               </div>
               <div className="text-right">
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Current Balance
+                  {inspectedTx ? `Balance at T+${inspectedTx.ts}m` : 'Current Balance'}
                 </div>
                 <div className="text-3xl font-black text-slate-900 dark:text-white">
-                  {fmt(selectedAccount.balance)}
+                  {fmt(holdResult.balance)}
                 </div>
               </div>
             </div>
@@ -460,6 +486,10 @@ export default function Console() {
               ledgerRows={ledgerRows}
               selectedAccountId={selectedAccount.id}
               lowestTxId={holdResult.lowestTxId}
+              inspectedTxId={inspectedTx?.id}
+              onSelectRow={(row) =>
+                setInspectedTx((prev) => (prev?.id === row.id ? null : row))
+              }
             />
           </section>
         )}

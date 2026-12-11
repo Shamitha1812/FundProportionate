@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PhoneCall, CheckCircle2, AlertOctagon, Send } from 'lucide-react';
+import { PhoneCall, CheckCircle2, AlertOctagon, Send, SlidersHorizontal } from 'lucide-react';
 import { buildNotice } from '../engine/notice.js';
 
 function fmt(n) {
@@ -17,6 +17,8 @@ export default function Decision({
 }) {
   const [fullFreeze, setFullFreeze] = useState(false);
   const [freezeReason, setFreezeReason] = useState('');
+  const [customHold, setCustomHold] = useState(result.hold);
+  const [lowerReason, setLowerReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [error, setError] = useState('');
@@ -24,7 +26,25 @@ export default function Decision({
   useEffect(() => {
     setStatusMsg('');
     setError('');
-  }, [account.id]);
+    setCustomHold(result.hold);
+    setLowerReason('');
+  }, [account.id, result.hold]);
+
+  const canLower = !fullFreeze && result.hold > result.provable;
+  const parsedHold = Number(customHold);
+  const isHoldInRange =
+    Number.isFinite(parsedHold) &&
+    Number.isInteger(parsedHold) &&
+    parsedHold >= result.provable &&
+    parsedHold <= result.hold;
+
+  const activeHold = fullFreeze
+    ? result.balance
+    : isHoldInRange
+    ? parsedHold
+    : result.hold;
+
+  const isLowered = !fullFreeze && activeHold < result.hold;
 
   const effectiveResult = fullFreeze
     ? {
@@ -32,19 +52,39 @@ export default function Decision({
         hold: result.balance,
         free: 0,
       }
-    : result;
+    : {
+        ...result,
+        hold: activeHold,
+        contested: Math.max(0, activeHold - result.provable),
+        free: Math.max(0, result.balance - activeHold),
+      };
 
   const generatedNotice = buildNotice(account, effectiveResult, involvedTxIds);
-  const finalReason =
-    fullFreeze && freezeReason.trim()
-      ? `${generatedNotice}\nOfficer full-freeze justification: ${freezeReason.trim()}`
-      : generatedNotice;
+  let finalReason = generatedNotice;
+  if (fullFreeze && freezeReason.trim()) {
+    finalReason = `${generatedNotice}\nOfficer full-freeze justification: ${freezeReason.trim()}`;
+  } else if (isLowered && lowerReason.trim()) {
+    finalReason = `${generatedNotice}\nOfficer hold-reduction reason (lowered from ${fmt(result.hold)} to ${fmt(activeHold)}): ${lowerReason.trim()}`;
+  }
 
   async function handleSave() {
     setError('');
     setStatusMsg('');
+
     if (fullFreeze && !freezeReason.trim()) {
       setError('A full freeze requires a written officer reason.');
+      return;
+    }
+
+    if (!fullFreeze && !isHoldInRange) {
+      setError(
+        `Hold amount must be a whole rupee value between Provable (${fmt(result.provable)}) and Recommended Hold (${fmt(result.hold)}).`
+      );
+      return;
+    }
+
+    if (isLowered && !lowerReason.trim()) {
+      setError('A written officer reason is required to lower the hold toward Provable.');
       return;
     }
 
@@ -54,7 +94,9 @@ export default function Decision({
         account_id: account.id,
         hold: effectiveResult.hold,
         provable: result.provable,
-        contested: fullFreeze ? Math.max(0, result.balance - result.provable) : result.contested,
+        contested: fullFreeze
+          ? Math.max(0, result.balance - result.provable)
+          : effectiveResult.contested,
         free: effectiveResult.free,
         reason: finalReason,
       });
@@ -63,7 +105,7 @@ export default function Decision({
         setError(res?.reason || 'Failed to save decision.');
       } else {
         setStatusMsg(
-          `Saved & pushed notice to ${account.name}'s phone (${fmt(effectiveResult.hold)} held, ${fmt(effectiveResult.free)} free).`
+          `Saved decision and notice for ${account.name} (${fmt(effectiveResult.hold)} held, ${fmt(effectiveResult.free)} free).`
         );
       }
     } finally {
@@ -79,7 +121,7 @@ export default function Decision({
             Officer Decision &amp; Customer Notice
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            The officer makes the final decision. Saving sends the notice to the phone app.
+            The officer makes the final decision. Saving records the decision and customer notice.
           </p>
         </div>
 
@@ -98,6 +140,85 @@ export default function Decision({
         </button>
       </div>
 
+      {/* Lower Hold Toward Provable */}
+      {canLower && (
+        <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <span className="text-sm font-bold text-slate-900 dark:text-white">
+                Lower Hold Toward Provable
+              </span>
+            </div>
+            {isLowered && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomHold(result.hold);
+                  setLowerReason('');
+                  setError('');
+                }}
+                className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                Reset to Recommended ({fmt(result.hold)})
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <input
+              type="range"
+              min={result.provable}
+              max={result.hold}
+              step={100}
+              value={isHoldInRange ? parsedHold : result.hold}
+              onChange={(e) => {
+                setCustomHold(Number(e.target.value));
+                setError('');
+              }}
+              className="flex-1 min-w-[160px] accent-indigo-600"
+            />
+            <div className="relative w-36 shrink-0">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">
+                ₹
+              </span>
+              <input
+                type="number"
+                min={result.provable}
+                max={result.hold}
+                step="1"
+                value={customHold}
+                onChange={(e) => {
+                  setCustomHold(e.target.value);
+                  setError('');
+                }}
+                className="w-full h-10 pl-7 pr-2.5 rounded-xl bg-white dark:bg-slate-950 border border-indigo-300 dark:border-indigo-700 text-sm font-extrabold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <span>Provable Min: {fmt(result.provable)}</span>
+            <span>Recommended Max: {fmt(result.hold)}</span>
+          </div>
+
+          {isLowered && (
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-1.5">
+                Written Reason Required to Lower Hold ({fmt(result.hold)} → {fmt(activeHold)})
+              </label>
+              <input
+                type="text"
+                value={lowerReason}
+                onChange={(e) => setLowerReason(e.target.value)}
+                placeholder="e.g. Merchant provided verified invoice for partial goods delivery..."
+                className="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-slate-950 border border-indigo-300 dark:border-indigo-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Mode toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
         <div className="flex items-center gap-2.5">
@@ -111,7 +232,7 @@ export default function Decision({
               Full Freeze Toggle (Current Practice)
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              Off: Approve proportionate hold ({fmt(result.hold)}). On: Freeze entire balance ({fmt(result.balance)}).
+              Off: Approve hold ({fmt(isHoldInRange ? activeHold : result.hold)}). On: Freeze entire balance ({fmt(result.balance)}).
             </div>
           </div>
         </div>
@@ -187,6 +308,8 @@ export default function Decision({
               ? 'Saving...'
               : fullFreeze
               ? `Save Full Freeze (${fmt(effectiveResult.hold)})`
+              : isLowered
+              ? `Approve Lowered Hold (${fmt(effectiveResult.hold)})`
               : `Approve Hold (${fmt(effectiveResult.hold)})`}
           </span>
         </button>

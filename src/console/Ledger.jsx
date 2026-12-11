@@ -5,7 +5,13 @@ function fmt(n) {
   return `₹${Number(n || 0).toLocaleString('en-IN')}`;
 }
 
-export default function Ledger({ ledgerRows, selectedAccountId, lowestTxId }) {
+export default function Ledger({
+  ledgerRows,
+  selectedAccountId,
+  lowestTxId,
+  inspectedTxId,
+  onSelectRow,
+}) {
   const [showAll, setShowAll] = useState(true);
 
   const visibleRows = showAll
@@ -24,7 +30,7 @@ export default function Ledger({ ledgerRows, selectedAccountId, lowestTxId }) {
               Transaction-Level Proof Ledger
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Sorted by timestamp, then ID • Lowest-balance row highlighted
+              Sorted by timestamp, then ID • Click any row to inspect balances at that moment
             </p>
           </div>
         </div>
@@ -40,7 +46,7 @@ export default function Ledger({ ledgerRows, selectedAccountId, lowestTxId }) {
 
       {visibleRows.length === 0 ? (
         <div className="p-6 text-center text-sm text-slate-500 dark:text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
-          No transactions recorded yet. Send money from a phone or click Play Story.
+          No transactions recorded yet. Click Play story or submit a transfer via Supabase to populate the ledger.
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -59,6 +65,7 @@ export default function Ledger({ ledgerRows, selectedAccountId, lowestTxId }) {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {visibleRows.map((row) => {
                 const isLowest = lowestTxId && row.id === lowestTxId;
+                const isInspected = inspectedTxId && row.id === inspectedTxId;
                 const isSender = row.from_id === selectedAccountId;
                 const balAfter = isSender
                   ? row.fromBalanceAfter
@@ -69,14 +76,23 @@ export default function Ledger({ ledgerRows, selectedAccountId, lowestTxId }) {
                 return (
                   <tr
                     key={row.id}
-                    className={
-                      isLowest
-                        ? 'bg-amber-100/90 dark:bg-amber-900/30 font-semibold'
+                    onClick={() => onSelectRow && onSelectRow(row)}
+                    className={`cursor-pointer transition ${
+                      isInspected
+                        ? 'bg-indigo-100/90 dark:bg-indigo-950/60 ring-1 ring-inset ring-indigo-500 font-semibold'
+                        : isLowest
+                        ? 'bg-amber-100/90 dark:bg-amber-900/30 font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                    }
+                    }`}
+                    title="Click to inspect balances at this transaction"
                   >
                     <td className="py-3 pr-3 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
                       <span>{row.id}</span>
+                      {isInspected && (
+                        <span className="ml-2 text-[10px] font-sans font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-600 text-white">
+                          Viewing
+                        </span>
+                      )}
                       {isLowest && (
                         <span className="ml-2 text-[10px] font-sans font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">
                           Lowest Bal
