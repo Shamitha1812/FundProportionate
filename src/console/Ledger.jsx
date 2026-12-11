@@ -21,15 +21,15 @@ export default function Ledger({
       );
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-900/60 p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-blue-100 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <ListOrdered className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <ListOrdered className="w-5 h-5 text-blue-700 dark:text-blue-400" />
           <div>
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+            <h3 className="text-base font-extrabold text-blue-950 dark:text-white">
               Transaction-Level Proof Ledger
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-blue-600 dark:text-blue-300">
               Sorted by timestamp, then ID • Click any row to inspect balances at that moment
             </p>
           </div>
@@ -38,21 +38,21 @@ export default function Ledger({
         <button
           type="button"
           onClick={() => setShowAll((v) => !v)}
-          className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+          className="px-3 py-1.5 rounded-lg border border-blue-200 dark:border-slate-700 bg-blue-50 dark:bg-slate-800 text-xs font-bold text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-slate-700"
         >
           {showAll ? 'Showing: All Chain' : 'Showing: Selected Account'}
         </button>
       </div>
 
       {visibleRows.length === 0 ? (
-        <div className="p-6 text-center text-sm text-slate-500 dark:text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
+        <div className="p-6 text-center text-sm text-blue-600 dark:text-blue-300 border border-dashed border-blue-200 dark:border-slate-700 rounded-xl">
           No transactions recorded yet. Click Play story or submit a transfer via Supabase to populate the ledger.
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <tr className="border-b border-blue-200 dark:border-slate-800 text-xs uppercase tracking-wider text-blue-700 dark:text-blue-300">
                 <th className="py-2.5 pr-3">ID</th>
                 <th className="py-2.5 pr-3">Time</th>
                 <th className="py-2.5 pr-3">From → To</th>
@@ -62,7 +62,7 @@ export default function Ledger({
                 <th className="py-2.5 text-right">Balance After</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+            <tbody className="divide-y divide-blue-100 dark:divide-slate-800/80">
               {visibleRows.map((row) => {
                 const isLowest = lowestTxId && row.id === lowestTxId;
                 const isInspected = inspectedTxId && row.id === inspectedTxId;
@@ -79,22 +79,22 @@ export default function Ledger({
                     onClick={() => onSelectRow && onSelectRow(row)}
                     className={`cursor-pointer transition ${
                       isInspected
-                        ? 'bg-indigo-100/90 dark:bg-indigo-950/60 ring-1 ring-inset ring-indigo-500 font-semibold'
+                        ? 'bg-blue-100/90 dark:bg-blue-950/60 ring-1 ring-inset ring-blue-600 font-semibold'
                         : isLowest
-                        ? 'bg-amber-100/90 dark:bg-amber-900/30 font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                        ? 'bg-amber-100/80 dark:bg-amber-900/30 font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40'
+                        : 'hover:bg-blue-50/70 dark:hover:bg-slate-800/40'
                     }`}
                     title="Click to inspect balances at this transaction"
                   >
-                    <td className="py-3 pr-3 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                    <td className="py-2.5 pr-3 font-mono font-bold text-blue-950 dark:text-white whitespace-nowrap">
                       <span>{row.id}</span>
                       {isInspected && (
-                        <span className="ml-2 text-[10px] font-sans font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-600 text-white">
+                        <span className="ml-2 text-[10px] font-sans font-extrabold uppercase px-1.5 py-0.5 rounded bg-blue-700 text-white">
                           Viewing
                         </span>
                       )}
                       {isLowest && (
-                        <span className="ml-2 text-[10px] font-sans font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">
+                        <span className="ml-2 text-[10px] font-sans font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-400 text-slate-950">
                           Lowest Bal
                         </span>
                       )}
@@ -104,22 +104,22 @@ export default function Ledger({
                         </span>
                       )}
                     </td>
-                    <td className="py-3 pr-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    <td className="py-2.5 pr-3 text-blue-700 dark:text-blue-300 whitespace-nowrap">
                       T+{row.ts}m
                     </td>
-                    <td className="py-3 pr-3 text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                    <td className="py-2.5 pr-3 text-blue-950 dark:text-blue-100 whitespace-nowrap">
                       {row.fromName} → {row.toName}
                     </td>
-                    <td className="py-3 pr-3 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <td className="py-2.5 pr-3 text-xs font-bold text-blue-700 dark:text-blue-300">
                       {row.channel}
                     </td>
-                    <td className="py-3 pr-3 text-right font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                    <td className="py-2.5 pr-3 text-right font-bold text-blue-950 dark:text-white whitespace-nowrap">
                       {fmt(row.amount)}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                    <td className="py-2.5 pr-3 text-right font-mono text-xs text-blue-800 dark:text-blue-200 whitespace-nowrap">
                       [{fmt(row.lo)}, {fmt(row.hi)}]
                     </td>
-                    <td className="py-3 text-right font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
+                    <td className="py-2.5 text-right font-black text-blue-950 dark:text-white whitespace-nowrap">
                       {row.from_id === selectedAccountId || row.to_id === selectedAccountId
                         ? fmt(balAfter)
                         : `${row.toName}: ${fmt(row.toBalanceAfter)}`}

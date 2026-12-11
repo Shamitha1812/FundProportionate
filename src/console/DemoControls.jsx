@@ -3,8 +3,6 @@ import {
   Play,
   Pause,
   RotateCcw,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { STORY_TRANSFERS } from '../lib/mockStore.js';
 import { recommendHold } from '../engine/hold.js';
@@ -16,7 +14,6 @@ export default function DemoControls({
   onSelectAccount,
   onStoryStatus,
   voiceEnabled,
-  onToggleVoice,
   onPlayingChange,
   controlActionRef,
 }) {
@@ -245,7 +242,7 @@ export default function DemoControls({
       <button
         type="button"
         onClick={handleReset}
-        className="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 text-xs font-extrabold flex items-center gap-1.5 transition"
+        className="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-blue-200 dark:border-slate-700 text-blue-900 dark:text-blue-100 text-xs font-extrabold flex items-center gap-1.5 transition"
       >
         <RotateCcw className="w-3.5 h-3.5" />
         <span>Reset demo</span>
@@ -255,7 +252,7 @@ export default function DemoControls({
         <button
           type="button"
           onClick={handlePlayStory}
-          className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition"
+          className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition"
         >
           <Play className="w-3.5 h-3.5" />
           <span>Play story</span>
@@ -264,7 +261,7 @@ export default function DemoControls({
         <button
           type="button"
           onClick={handlePauseStory}
-          className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow transition"
+          className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow transition"
         >
           <Pause className="w-3.5 h-3.5" />
           <span>Pause</span>
@@ -279,20 +276,6 @@ export default function DemoControls({
           <span>Resume</span>
         </button>
       )}
-
-      <button
-        type="button"
-        onClick={onToggleVoice}
-        className={`px-3 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 transition ${
-          voiceEnabled
-            ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
-            : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400'
-        }`}
-        title="Toggle voice narration for live transactions and Play story"
-      >
-        {voiceEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-        <span>{voiceEnabled ? 'Voice On' : 'Muted'}</span>
-      </button>
     </div>
   );
 }
