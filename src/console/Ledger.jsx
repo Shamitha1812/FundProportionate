@@ -6,7 +6,7 @@ function fmt(n) {
 }
 
 export default function Ledger({ ledgerRows, selectedAccountId, lowestTxId }) {
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(true);
 
   const visibleRows = showAll
     ? ledgerRows

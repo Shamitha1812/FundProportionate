@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldAlert, Sun, Moon, Smartphone, Landmark, Radio } from 'lucide-react';
+import { ShieldAlert, Sun, Moon, Smartphone, Landmark, Radio, Play, Pause } from 'lucide-react';
 import { store } from '../lib/store.js';
+import { STORY_TRANSFERS } from '../lib/mockStore.js';
 import { propagateLedger, sortTransactions } from '../engine/ledger.js';
 import { recommendHold } from '../engine/hold.js';
 import { computePolicies } from '../engine/policies.js';
@@ -25,6 +26,7 @@ export default function Console() {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [isPlayingStory, setIsPlayingStory] = useState(false);
   const lastAnnouncedTxCountRef = useRef(state.transactions.length);
+  const storyControlRef = useRef(null);
   const [dark, setDark] = useState(() => {
     try {
       const saved = localStorage.getItem('fundtrace_theme');
@@ -181,6 +183,7 @@ export default function Console() {
                 setVoiceEnabled((v) => !v);
               }}
               onPlayingChange={setIsPlayingStory}
+              controlActionRef={storyControlRef}
             />
 
             <Link
@@ -205,19 +208,139 @@ export default function Console() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {storyStatus && (
-          <div
-            className={`lg:col-span-12 rounded-2xl px-4 py-3 border flex items-center justify-between gap-3 text-sm font-bold ${
-              storyStatus.done
-                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200'
-                : 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200'
-            }`}
-          >
-            <span>
-              Story Step {storyStatus.stepIndex} / {storyStatus.total}: {storyStatus.label}
-            </span>
-          </div>
-        )}
+        {/* Linear Story Progress Bar */}
+        {(() => {
+          const completedSteps = STORY_TRANSFERS.filter((step) =>
+            state.transactions.some(
+              (tx) =>
+                tx.from_id === step.from &&
+                tx.to_id === step.to &&
+                Number(tx.amount) === Number(step.amount) &&
+                tx.channel === step.channel
+            )
+          ).length;
+          const activeIdx = storyStatus ? storyStatus.stepIndex : completedSteps;
+          const totalSteps = STORY_TRANSFERS.length;
+          const progressPct = Math.round((Math.min(activeIdx, totalSteps) / totalSteps) * 100);
+          const isPaused = Boolean(storyStatus?.paused);
+          const isDone = Boolean(storyStatus?.done) || (!isPlayingStory && completedSteps === totalSteps);
+          const stepMilestones = [
+            { idx: 0, label: 'Opening' },
+            { idx: 1, label: '1. Aarav' },
+            { idx: 2, label: '2. Vikram' },
+            { idx: 3, label: '3. Suresh' },
+            { idx: 4, label: '4. Ravi' },
+            { idx: 5, label: '5. Priya' },
+          ];
+
+          return (
+            <div className="lg:col-span-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full shrink-0 ${
+                      isPaused
+                        ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
+                        : isPlayingStory
+                        ? 'bg-indigo-600 text-white animate-pulse'
+                        : isDone
+                        ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {isPaused
+                      ? 'Paused'
+                      : isPlayingStory
+                      ? 'Playing'
+                      : isDone
+                      ? 'Complete'
+                      : 'Ready'}
+                  </span>
+
+                  <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                    {storyStatus
+                      ? storyStatus.stepIndex === 0
+                        ? storyStatus.label
+                        : `Step ${storyStatus.stepIndex} / ${storyStatus.total}: ${storyStatus.label}`
+                      : completedSteps > 0
+                      ? `${completedSteps} / ${totalSteps} story steps recorded (${state.transactions.length} total tx)`
+                      : 'Click Play story to narrate Ravi’s opening balance and the 5-step chain'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400 mr-1">
+                    {progressPct}%
+                  </span>
+                  {!isPlayingStory ? (
+                    <button
+                      type="button"
+                      onClick={() => storyControlRef.current?.play()}
+                      className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      <span>{completedSteps > 0 && completedSteps < totalSteps ? 'Continue' : 'Play'}</span>
+                    </button>
+                  ) : !isPaused ? (
+                    <button
+                      type="button"
+                      onClick={() => storyControlRef.current?.pause()}
+                      className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 transition"
+                    >
+                      <Pause className="w-3.5 h-3.5" />
+                      <span>Pause</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => storyControlRef.current?.resume()}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      <span>Resume</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Linear Track */}
+              <div className="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  style={{ width: `${progressPct}%` }}
+                  className={`h-full rounded-full transition-all duration-500 ease-out ${
+                    isPaused
+                      ? 'bg-amber-500'
+                      : isDone
+                      ? 'bg-emerald-500'
+                      : 'bg-indigo-600'
+                  }`}
+                />
+              </div>
+
+              {/* Step Milestones */}
+              <div className="grid grid-cols-6 gap-1 text-[11px] font-bold">
+                {stepMilestones.map((m) => {
+                  const reached = activeIdx >= m.idx && (storyStatus != null || completedSteps >= m.idx);
+                  const current = storyStatus && storyStatus.stepIndex === m.idx && !isDone;
+                  return (
+                    <div
+                      key={m.idx}
+                      className={`truncate text-center px-1 py-0.5 rounded ${
+                        current
+                          ? 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60'
+                          : reached
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-slate-400 dark:text-slate-500'
+                      }`}
+                    >
+                      {m.label}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
         {/* Left: Account List */}
         <aside className="lg:col-span-4 xl:col-span-3 space-y-3">
           <div className="flex items-center justify-between px-1">

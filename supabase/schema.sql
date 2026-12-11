@@ -145,12 +145,12 @@ BEGIN
   VALUES (1, 0, FALSE);
 
   INSERT INTO accounts (id, name, role, bank, balance, opening_balance) VALUES
-    ('victim', 'Aarav Sharma', 'Normal customer', 'Horizon Bank', 60000, 60000),
-    ('fraudster', 'Vikram Rao', 'Fraud account', 'Metro Pay Bank', 2000, 2000),
-    ('mule', 'Suresh Verma', 'Mule account', 'Apex Bank', 8000, 8000),
-    ('ravi', 'Ravi''s Shop', 'Innocent merchant', 'Janata Coop Bank', 10000, 10000),
-    ('judge', 'Honest Customer', 'Judge customer', 'Crest Bank', 30000, 30000),
-    ('supplier', 'Ramesh Patel', 'Wholesale supplier', 'TradeLink Bank', 0, 0);
+    ('victim', 'Aarav Sharma', 'Savings Account', 'Horizon Bank', 60000, 60000),
+    ('fraudster', 'Vikram Rao', 'Current Account', 'Metro Pay Bank', 2000, 2000),
+    ('mule', 'Suresh Verma', 'Savings Account', 'Apex Bank', 8000, 8000),
+    ('ravi', 'Ravi''s Shop', 'Merchant Account', 'Janata Coop Bank', 10000, 10000),
+    ('judge', 'Priya Nair', 'Savings Account', 'Crest Bank', 30000, 30000),
+    ('supplier', 'Ramesh Patel', 'Current Account', 'TradeLink Bank', 0, 0);
 
   RETURN jsonb_build_object('ok', true);
 END;
@@ -179,7 +179,7 @@ BEGIN
   VALUES (
     v_id,
     trim(p_name),
-    'External recipient',
+    'Bank Account',
     COALESCE(NULLIF(trim(p_bank), ''), 'External Bank'),
     0,
     0

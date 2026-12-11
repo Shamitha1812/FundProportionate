@@ -5,11 +5,11 @@ import { getAccountDisplayMeta } from './accountMeta.js';
 
 const PHONE_ROLE_IDS = ['victim', 'fraudster', 'mule', 'ravi'];
 
-const ROLE_HINTS = {
-  victim: { badge: 'Victim · Story Step 1', style: 'bg-blue-500/15 text-blue-300 border-blue-400/30', avatar: 'bg-blue-600' },
-  fraudster: { badge: 'Sender 2 · Story Step 2', style: 'bg-rose-500/15 text-rose-300 border-rose-400/30', avatar: 'bg-rose-600' },
-  mule: { badge: 'Sender 3 · Story Step 3', style: 'bg-amber-500/15 text-amber-300 border-amber-400/30', avatar: 'bg-amber-600' },
-  ravi: { badge: 'Merchant · Story Step 4', style: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30', avatar: 'bg-emerald-600' },
+const AVATAR_COLORS = {
+  victim: 'bg-blue-600',
+  fraudster: 'bg-indigo-600',
+  mule: 'bg-amber-600',
+  ravi: 'bg-emerald-600',
 };
 
 export default function RolePicker({ accounts, onSelect }) {
@@ -41,11 +41,7 @@ export default function RolePicker({ accounts, onSelect }) {
           <div className="space-y-3 flex-1">
             {phoneAccounts.map((acc) => {
               const meta = getAccountDisplayMeta(acc);
-              const hint = ROLE_HINTS[acc.id] || {
-                badge: meta.accountType,
-                style: 'bg-slate-700 text-slate-200 border-slate-600',
-                avatar: 'bg-indigo-600',
-              };
+              const avatarBg = AVATAR_COLORS[acc.id] || 'bg-indigo-600';
 
               return (
                 <button
@@ -56,18 +52,16 @@ export default function RolePicker({ accounts, onSelect }) {
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-11 h-11 rounded-2xl ${hint.avatar} text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow`}
+                      className={`w-11 h-11 rounded-2xl ${avatarBg} text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow`}
                     >
                       {meta.initials}
                     </div>
                     <div className="min-w-0">
                       <div className="text-base font-bold text-white truncate">{acc.name}</div>
-                      <span
-                        className={`inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${hint.style}`}
-                      >
-                        {hint.badge}
-                      </span>
-                      <div className="text-[11px] text-slate-400 mt-1 truncate">
+                      <div className="text-xs text-slate-300 mt-0.5 truncate">
+                        {meta.accountType}
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-0.5 truncate">
                         {acc.bank} • {meta.acctMask}
                       </div>
                     </div>

@@ -4,7 +4,7 @@ export const SEED_ACCOUNTS = [
   {
     id: 'victim',
     name: 'Aarav Sharma',
-    role: 'Normal customer',
+    role: 'Savings Account',
     bank: 'Horizon Bank',
     balance: 60000,
     opening_balance: 60000,
@@ -15,7 +15,7 @@ export const SEED_ACCOUNTS = [
   {
     id: 'fraudster',
     name: 'Vikram Rao',
-    role: 'Fraud account',
+    role: 'Current Account',
     bank: 'Metro Pay Bank',
     balance: 2000,
     opening_balance: 2000,
@@ -26,7 +26,7 @@ export const SEED_ACCOUNTS = [
   {
     id: 'mule',
     name: 'Suresh Verma',
-    role: 'Mule account',
+    role: 'Savings Account',
     bank: 'Apex Bank',
     balance: 8000,
     opening_balance: 8000,
@@ -37,7 +37,7 @@ export const SEED_ACCOUNTS = [
   {
     id: 'ravi',
     name: "Ravi's Shop",
-    role: 'Innocent merchant',
+    role: 'Merchant Account',
     bank: 'Janata Coop Bank',
     balance: 10000,
     opening_balance: 10000,
@@ -47,19 +47,19 @@ export const SEED_ACCOUNTS = [
   },
   {
     id: 'judge',
-    name: 'Honest Customer',
-    role: 'Judge customer',
+    name: 'Priya Nair',
+    role: 'Savings Account',
     bank: 'Crest Bank',
     balance: 30000,
     opening_balance: 30000,
-    upi: 'honest.customer@crest',
+    upi: 'priya.nair@crest',
     acctMask: '•••• 6190',
     accountType: 'Savings Account',
   },
   {
     id: 'supplier',
     name: 'Ramesh Patel',
-    role: 'Wholesale supplier',
+    role: 'Current Account',
     bank: 'TradeLink Bank',
     balance: 0,
     opening_balance: 0,
@@ -104,7 +104,7 @@ export const STORY_TRANSFERS = [
     amount: 12000,
     channel: 'NEFT',
     label: "Ravi's Shop → Ramesh Patel ₹12,000 (NEFT)",
-    narration: "Step 4: Ravi's Shop pays 12,000 rupees to wholesale supplier Ramesh Patel through N E F T, dropping Ravi's balance to 3,000 rupees.",
+    narration: "Step 4: Ravi's Shop pays 12,000 rupees to Ramesh Patel through N E F T, dropping Ravi's balance to 3,000 rupees.",
   },
   {
     from: 'judge',
@@ -112,13 +112,13 @@ export const STORY_TRANSFERS = [
     focusId: 'ravi',
     amount: 20000,
     channel: 'UPI',
-    label: "Honest Customer → Ravi's Shop ₹20,000 (UPI)",
-    narration: "Step 5: An honest customer pays 20,000 rupees to Ravi's Shop through U P I, bringing Ravi's balance to 23,000 rupees.",
+    label: "Priya Nair → Ravi's Shop ₹20,000 (UPI)",
+    narration: "Step 5: Priya Nair pays 20,000 rupees to Ravi's Shop through U P I, bringing Ravi's balance to 23,000 rupees.",
   },
 ];
 
-const STORAGE_KEY = 'fundtrace_mock_state_v2';
-const CHANNEL_NAME = 'fundtrace_mock_sync_v2';
+const STORAGE_KEY = 'fundtrace_mock_state_v3';
+const CHANNEL_NAME = 'fundtrace_mock_sync_v3';
 
 function cloneSeed() {
   return {
@@ -232,13 +232,13 @@ export function createMockStore({ persist = true } = {}) {
     const account = {
       id,
       name: cleanName,
-      role: 'External recipient',
+      role: 'Bank Account',
       bank: cleanBank,
       balance: 0,
       opening_balance: 0,
       upi: cleanUpi || `${slug}@yessim`,
       acctMask: `•••• ${maskDigits}`,
-      accountType: 'External Account',
+      accountType: 'Bank Account',
     };
 
     internal.accounts.push(account);

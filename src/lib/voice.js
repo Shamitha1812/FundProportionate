@@ -1,6 +1,6 @@
 /**
- * Web Speech API helper with utterance retention (prevents Chrome mid-speech GC)
- * and safe fallback timing when muted or unavailable.
+ * Web Speech API helper with utterance retention (prevents Chrome mid-speech GC),
+ * word-boundary tracking for exact Pause/Resume, and safe fallback timing.
  */
 
 let activeUtterance = null;
@@ -46,29 +46,36 @@ export function stopSpeaking() {
   }
 }
 
+/**
+ * Speak `text` and resolve with `{ interrupted: boolean, charIndex: number }`.
+ * `charIndex` tracks the latest word boundary spoken so callers can resume from
+ * the exact paused position.
+ */
 export function speakText(text, { enabled = true, rate = 0.98, silentDelayMs = 1200 } = {}) {
   const clean = String(text || '').trim();
-  if (!clean) return Promise.resolve();
+  if (!clean) return Promise.resolve({ interrupted: false, charIndex: 0 });
 
   if (!enabled || !isSpeechSupported()) {
-    return new Promise((resolve) => setTimeout(resolve, silentDelayMs));
+    return new Promise((resolve) =>
+      setTimeout(() => resolve({ interrupted: false, charIndex: clean.length }), silentDelayMs)
+    );
   }
 
   return new Promise((resolve) => {
     let settled = false;
     let timer = null;
+    let lastCharIndex = 0;
 
-    const finish = () => {
+    const finish = (interrupted = false) => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
       activeUtterance = null;
-      resolve();
+      resolve({ interrupted, charIndex: lastCharIndex });
     };
 
-    // Generous safety timeout so long sentences never get cut off mid-word
     const approxMs = Math.min(18000, Math.max(5500, clean.length * 145));
-    timer = setTimeout(finish, approxMs);
+    timer = setTimeout(() => finish(false), approxMs);
 
     try {
       window.speechSynthesis.cancel();
@@ -76,12 +83,22 @@ export function speakText(text, { enabled = true, rate = 0.98, silentDelayMs = 1
       activeUtterance = utterance;
       utterance.lang = 'en-IN';
       utterance.rate = rate;
-      utterance.onend = () => finish();
-      utterance.onerror = () => finish();
+
+      utterance.onboundary = (event) => {
+        if (typeof event?.charIndex === 'number' && event.charIndex >= 0) {
+          lastCharIndex = event.charIndex;
+        }
+      };
+      utterance.onend = () => finish(false);
+      utterance.onerror = (event) => {
+        const wasCanceled = event?.error === 'canceled' || event?.error === 'interrupted';
+        finish(wasCanceled);
+      };
+
       window.speechSynthesis.speak(utterance);
     } catch {
       if (timer) clearTimeout(timer);
-      setTimeout(finish, silentDelayMs);
+      setTimeout(() => finish(false), silentDelayMs);
     }
   });
 }

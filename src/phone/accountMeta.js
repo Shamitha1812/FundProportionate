@@ -21,7 +21,7 @@ const UPI_BY_ID = {
   fraudster: 'vikram.rao@metropay',
   mule: 'suresh.verma@apex',
   ravi: 'ravishop@janata',
-  judge: 'honest.customer@crest',
+  judge: 'priya.nair@crest',
   supplier: 'ramesh.patel@yessim',
 };
 

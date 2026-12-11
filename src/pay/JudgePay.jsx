@@ -82,7 +82,7 @@ export default function JudgePay() {
             <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-slate-400">Paying from</span>
-                <span className="font-bold text-white">{judgeAcc?.name || 'Honest Customer'}</span>
+                <span className="font-bold text-white">{judgeAcc?.name || 'Priya Nair'}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-slate-400">Your simulated balance</span>
@@ -159,7 +159,7 @@ export default function JudgePay() {
                     <span>Payment Sent!</span>
                   </div>
                   <p className="text-sm">
-                    {customerName.trim() ? `${customerName.trim()} (Honest Customer)` : 'Honest Customer'}{' '}
+                    {customerName.trim() || judgeAcc?.name || 'Priya Nair'}{' '}
                     paid ₹{Number(paidTx.amount).toLocaleString('en-IN')} to{' '}
                     {raviAcc?.name || "Ravi's Shop"} via UPI.
                   </p>
@@ -189,7 +189,7 @@ export default function JudgePay() {
 
           <div className="pt-6 text-center space-y-2">
             <p className="text-[11px] text-slate-400">
-              Clean customer payments remain free under our stated model.
+              Regular customer payments remain free under our stated model.
             </p>
             <Link
               to="/"

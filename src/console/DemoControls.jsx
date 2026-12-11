@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   Play,
+  Pause,
   RotateCcw,
   QrCode,
   X,
   ExternalLink,
   Volume2,
   VolumeX,
-  Square,
   Copy,
   Check,
 } from 'lucide-react';
@@ -26,8 +26,10 @@ export default function DemoControls({
   voiceEnabled,
   onToggleVoice,
   onPlayingChange,
+  controlActionRef,
 }) {
   const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [copied, setCopied] = useState(false);
@@ -41,6 +43,12 @@ export default function DemoControls({
   });
 
   const abortRef = useRef(false);
+  const pausedRef = useRef(false);
+  const voiceRef = useRef(voiceEnabled);
+
+  useEffect(() => {
+    voiceRef.current = voiceEnabled;
+  }, [voiceEnabled]);
 
   const judgePayPath = '/pay/ravi-shop';
 
@@ -112,40 +120,150 @@ export default function DemoControls({
     if (onPlayingChange) onPlayingChange(next);
   }
 
+  async function waitWhilePaused() {
+    while (pausedRef.current && !abortRef.current) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+
+  /**
+   * Speak a narration segment, pausing cleanly if Pause is pressed and
+   * resuming from the exact paused position (never jumping to the next step).
+   */
+  async function speakPausable(text, opts) {
+    let remaining = String(text || '').trim();
+    while (remaining && !abortRef.current) {
+      await waitWhilePaused();
+      if (abortRef.current) return;
+
+      const res = await speakText(remaining, opts);
+      if (abortRef.current) return;
+
+      if (pausedRef.current) {
+        const idx = typeof res?.charIndex === 'number' ? res.charIndex : 0;
+        const sliceStart = idx > 0 ? Math.max(0, remaining.lastIndexOf(' ', idx) + 1) : 0;
+        const nextSlice = remaining.slice(sliceStart).trim();
+        if (nextSlice) {
+          remaining = nextSlice;
+        }
+        await waitWhilePaused();
+        continue;
+      }
+      break;
+    }
+  }
+
+  function handlePauseStory() {
+    if (!playing || pausedRef.current) return;
+    pausedRef.current = true;
+    setPaused(true);
+    stopSpeaking();
+    if (onStoryStatus) {
+      onStoryStatus((prev) => (prev ? { ...prev, paused: true } : prev));
+    }
+  }
+
+  function handleResumeStory() {
+    if (!playing || !pausedRef.current) return;
+    pausedRef.current = false;
+    setPaused(false);
+    if (onStoryStatus) {
+      onStoryStatus((prev) => (prev ? { ...prev, paused: false } : prev));
+    }
+  }
+
   async function handleReset() {
     abortRef.current = true;
+    pausedRef.current = false;
+    setPaused(false);
     stopSpeaking();
     setPlayingState(false);
     if (onStoryStatus) onStoryStatus(null);
     await store.resetDemo();
   }
 
-  function handleStopStory() {
-    abortRef.current = true;
-    stopSpeaking();
-    setPlayingState(false);
-    if (onStoryStatus) onStoryStatus(null);
-  }
-
   async function handlePlayStory() {
+    if (playing && pausedRef.current) {
+      handleResumeStory();
+      return;
+    }
     if (playing) return;
+
     abortRef.current = false;
+    pausedRef.current = false;
+    setPaused(false);
     setPlayingState(true);
     await new Promise((r) => setTimeout(r, 50));
 
     try {
-      if (transactions.length > 0) {
+      const existingTxs = store.getState().transactions;
+      const allStoryStepsDone = STORY_TRANSFERS.every((step) =>
+        existingTxs.some(
+          (tx) =>
+            tx.from_id === step.from &&
+            tx.to_id === step.to &&
+            Number(tx.amount) === Number(step.amount) &&
+            tx.channel === step.channel
+        )
+      );
+
+      // Only reset automatically if all 5 story steps already ran with no extra custom transactions;
+      // otherwise preserve existing Ravi's Shop / phone / QR transactions!
+      if (allStoryStepsDone && existingTxs.length === STORY_TRANSFERS.length) {
         await store.resetDemo();
       }
 
       // Activate live tracing from hop 1 so the Fund Tank updates in real time during narration
       await store.report1930();
 
-      for (let i = 0; i < STORY_TRANSFERS.length; i++) {
-        if (abortRef.current) return;
-        const step = STORY_TRANSFERS[i];
+      // First announce Ravi's Shop current/opening balance before story transactions
+      const openingSnap = store.getState();
+      const raviOpeningAcc = openingSnap.accounts.find((a) => a.id === 'ravi');
+      const raviOpeningBal = Number(raviOpeningAcc?.balance ?? 10000);
+      if (onSelectAccount) {
+        onSelectAccount('ravi');
+      }
+      if (onStoryStatus) {
+        onStoryStatus({
+          stepIndex: 0,
+          total: STORY_TRANSFERS.length,
+          label: `Opening Balance: Shopkeeper Ravi has ₹${raviOpeningBal.toLocaleString('en-IN')} in his account.`,
+          paused: false,
+          done: false,
+        });
+      }
+      await new Promise((r) => setTimeout(r, 80));
+      if (abortRef.current) return;
+      await speakPausable(
+        `Before the story steps begin, shopkeeper Ravi has ${raviOpeningBal.toLocaleString('en-IN')} rupees in his account.`,
+        { enabled: voiceRef.current, silentDelayMs: 1400 }
+      );
+      await waitWhilePaused();
 
-        await store.submitTransfer(step);
+      for (let i = 0; i < STORY_TRANSFERS.length; i++) {
+        await waitWhilePaused();
+        if (abortRef.current) return;
+
+        const step = STORY_TRANSFERS[i];
+        const currentTxs = store.getState().transactions;
+        const alreadyExists = currentTxs.some(
+          (tx) =>
+            tx.from_id === step.from &&
+            tx.to_id === step.to &&
+            Number(tx.amount) === Number(step.amount) &&
+            tx.channel === step.channel
+        );
+
+        let statusLabel = step.label;
+        if (!alreadyExists) {
+          const res = await store.submitTransfer(step);
+          if (!res?.ok) {
+            statusLabel = `${step.label} (skipped: ${res?.reason || 'insufficient balance'})`;
+          }
+        } else {
+          statusLabel = `${step.label} (already recorded)`;
+        }
+
         if (onSelectAccount) {
           onSelectAccount(step.focusId || step.to);
         }
@@ -153,15 +271,20 @@ export default function DemoControls({
           onStoryStatus({
             stepIndex: i + 1,
             total: STORY_TRANSFERS.length,
-            label: step.label,
+            label: statusLabel,
+            paused: pausedRef.current,
+            done: false,
           });
         }
 
-        // Let the UI paint and tank animation begin smoothly alongside voice narration
         await new Promise((r) => setTimeout(r, 80));
         if (abortRef.current) return;
 
-        await speakText(step.narration, { enabled: voiceEnabled, silentDelayMs: 1400 });
+        await speakPausable(step.narration, {
+          enabled: voiceRef.current,
+          silentDelayMs: 1400,
+        });
+        await waitWhilePaused();
       }
 
       if (abortRef.current) return;
@@ -182,16 +305,28 @@ export default function DemoControls({
           stepIndex: STORY_TRANSFERS.length,
           total: STORY_TRANSFERS.length,
           label: `1930 Report Active — Ravi's Shop: Hold ₹${raviRes.hold.toLocaleString('en-IN')}, Free ₹${raviRes.free.toLocaleString('en-IN')}`,
+          paused: false,
           done: true,
         });
       }
 
       const summary = `Victim reports on 1930. ${buildTankNarration(raviAcc, raviRes)}`;
-      await speakText(summary, { enabled: voiceEnabled, silentDelayMs: 1600 });
+      await speakPausable(summary, { enabled: voiceRef.current, silentDelayMs: 1600 });
     } finally {
+      pausedRef.current = false;
+      setPaused(false);
       setPlayingState(false);
     }
   }
+
+  useEffect(() => {
+    if (!controlActionRef) return;
+    controlActionRef.current = {
+      play: handlePlayStory,
+      pause: handlePauseStory,
+      resume: handleResumeStory,
+    };
+  });
 
   return (
     <>
@@ -214,14 +349,23 @@ export default function DemoControls({
             <Play className="w-3.5 h-3.5" />
             <span>Play story</span>
           </button>
+        ) : !paused ? (
+          <button
+            type="button"
+            onClick={handlePauseStory}
+            className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow transition"
+          >
+            <Pause className="w-3.5 h-3.5" />
+            <span>Pause</span>
+          </button>
         ) : (
           <button
             type="button"
-            onClick={handleStopStory}
-            className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition"
+            onClick={handleResumeStory}
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition"
           >
-            <Square className="w-3.5 h-3.5" />
-            <span>Stop story</span>
+            <Play className="w-3.5 h-3.5" />
+            <span>Resume</span>
           </button>
         )}
 
