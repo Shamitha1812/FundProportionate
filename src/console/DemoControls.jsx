@@ -8,8 +8,62 @@ import { STORY_TRANSFERS } from '../lib/mockStore.js';
 import { recommendHold } from '../engine/hold.js';
 import { buildTankNarration, speakText, stopSpeaking } from '../lib/voice.js';
 
+const UPI_STORY_STEPS = [
+  {
+    from: 'vikram@sbi',
+    to: 'nova@sbi',
+    focusId: 'nova@sbi',
+    amount: 30000,
+    channel: 'UPI',
+    label: 'Vikram Singh (Fraud) → Nova Enterprises ₹30,000 (UPI)',
+    narration: 'Step 1: Fraud account Vikram Singh sends 30,000 rupees to Nova Enterprises through U P I.',
+  },
+  {
+    from: 'nova@sbi',
+    to: 'anita@sbi',
+    focusId: 'anita@sbi',
+    amount: 24000,
+    channel: 'UPI',
+    label: 'Nova Enterprises → Anita Sharma ₹24,000 (UPI)',
+    narration: 'Step 2: Nova Enterprises transfers 24,000 rupees to Anita Sharma through U P I.',
+  },
+  {
+    from: 'anita@sbi',
+    to: 'ravi@canara',
+    focusId: 'ravi@canara',
+    amount: 5000,
+    channel: 'UPI',
+    label: 'Anita Sharma → Ravi Kumar ₹5,000 (UPI)',
+    narration: 'Step 3: Anita Sharma pays 5,000 rupees to Ravi Kumar through U P I.',
+  },
+  {
+    from: 'ravi@canara',
+    to: 'arjun@icici',
+    focusId: 'ravi@canara',
+    amount: 27000,
+    channel: 'UPI',
+    label: 'Ravi Kumar → Arjun Mehta ₹27,000 (UPI)',
+    narration: 'Step 4: Ravi Kumar pays 27,000 rupees to Arjun Mehta through U P I, dropping Ravi’s balance to 3,000 rupees.',
+  },
+  {
+    from: 'priya@hdfc',
+    to: 'ravi@canara',
+    focusId: 'ravi@canara',
+    amount: 20000,
+    channel: 'UPI',
+    label: 'Priya Nair → Ravi Kumar ₹20,000 (UPI)',
+    narration: 'Step 5: Priya Nair pays 20,000 rupees to Ravi Kumar through U P I, bringing Ravi’s balance to 23,000 rupees.',
+  },
+];
+
+export function getStoryStepsForAccounts(accounts = []) {
+  const hasUpiAccounts = accounts.some((a) => a.id === 'vikram@sbi');
+  return hasUpiAccounts ? UPI_STORY_STEPS : STORY_TRANSFERS;
+}
+
 export default function DemoControls({
   store,
+  accounts,
   transactions,
   onSelectAccount,
   onStoryStatus,
@@ -39,10 +93,6 @@ export default function DemoControls({
     }
   }
 
-  /**
-   * Speak a narration segment, pausing cleanly if Pause is pressed and
-   * resuming from the exact paused position (never jumping to the next step).
-   */
   async function speakPausable(text, opts) {
     let remaining = String(text || '').trim();
     while (remaining && !abortRef.current) {
@@ -109,8 +159,12 @@ export default function DemoControls({
     await new Promise((r) => setTimeout(r, 50));
 
     try {
+      const steps = getStoryStepsForAccounts(accounts);
+      const isUpiMode = steps === UPI_STORY_STEPS;
+      const raviId = isUpiMode ? 'ravi@canara' : 'ravi';
+
       const existingTxs = store.getState().transactions;
-      const allStoryStepsDone = STORY_TRANSFERS.every((step) =>
+      const allStoryStepsDone = steps.every((step) =>
         existingTxs.some(
           (tx) =>
             tx.from_id === step.from &&
@@ -120,23 +174,26 @@ export default function DemoControls({
         )
       );
 
-      if (allStoryStepsDone && existingTxs.length === STORY_TRANSFERS.length) {
+      if (allStoryStepsDone && existingTxs.length === steps.length) {
         await store.resetDemo();
       }
 
+      if (isUpiMode && store.setFraudAccountId) {
+        await store.setFraudAccountId('vikram@sbi');
+      }
       await store.report1930();
 
       const openingSnap = store.getState();
-      const raviOpeningAcc = openingSnap.accounts.find((a) => a.id === 'ravi');
-      const raviOpeningBal = Number(raviOpeningAcc?.balance ?? 10000);
+      const raviOpeningAcc = openingSnap.accounts.find((a) => a.id === raviId);
+      const raviOpeningBal = Number(raviOpeningAcc?.balance ?? 25000);
       if (onSelectAccount) {
-        onSelectAccount('ravi');
+        onSelectAccount(raviId);
       }
       if (onStoryStatus) {
         onStoryStatus({
           stepIndex: 0,
-          total: STORY_TRANSFERS.length,
-          label: `Opening Balance: Shopkeeper Ravi has ₹${raviOpeningBal.toLocaleString('en-IN')} in his account.`,
+          total: steps.length,
+          label: `Opening Balance: ${raviOpeningAcc?.name || 'Ravi'} has ₹${raviOpeningBal.toLocaleString('en-IN')} in his account.`,
           paused: false,
           done: false,
         });
@@ -144,16 +201,16 @@ export default function DemoControls({
       await new Promise((r) => setTimeout(r, 80));
       if (abortRef.current) return;
       await speakPausable(
-        `Before the story steps begin, shopkeeper Ravi has ${raviOpeningBal.toLocaleString('en-IN')} rupees in his account.`,
+        `Before the story steps begin, ${raviOpeningAcc?.name || 'Ravi'} has ${raviOpeningBal.toLocaleString('en-IN')} rupees in his account.`,
         { enabled: voiceRef.current, silentDelayMs: 1400 }
       );
       await waitWhilePaused();
 
-      for (let i = 0; i < STORY_TRANSFERS.length; i++) {
+      for (let i = 0; i < steps.length; i++) {
         await waitWhilePaused();
         if (abortRef.current) return;
 
-        const step = STORY_TRANSFERS[i];
+        const step = steps[i];
         const currentTxs = store.getState().transactions;
         const alreadyExists = currentTxs.some(
           (tx) =>
@@ -179,7 +236,7 @@ export default function DemoControls({
         if (onStoryStatus) {
           onStoryStatus({
             stepIndex: i + 1,
-            total: STORY_TRANSFERS.length,
+            total: steps.length,
             label: statusLabel,
             paused: pausedRef.current,
             done: false,
@@ -199,27 +256,28 @@ export default function DemoControls({
       if (abortRef.current) return;
 
       if (onSelectAccount) {
-        onSelectAccount('ravi');
+        onSelectAccount(raviId);
       }
 
       const snap = store.getState();
+      const fraudId = isUpiMode ? 'vikram@sbi' : 'victim';
       const seedIds = snap.transactions
-        .filter((t) => t.from_id === 'victim' && t.to_id === 'fraudster')
+        .filter((t) => t.from_id === fraudId)
         .map((t) => t.id);
-      const raviAcc = snap.accounts.find((a) => a.id === 'ravi');
-      const raviRes = recommendHold(snap.accounts, snap.transactions, seedIds, 'ravi');
+      const raviAcc = snap.accounts.find((a) => a.id === raviId);
+      const raviRes = recommendHold(snap.accounts, snap.transactions, seedIds, raviId);
 
       if (onStoryStatus) {
         onStoryStatus({
-          stepIndex: STORY_TRANSFERS.length,
-          total: STORY_TRANSFERS.length,
-          label: `1930 Report Active — Ravi's Shop: Hold ₹${raviRes.hold.toLocaleString('en-IN')}, Free ₹${raviRes.free.toLocaleString('en-IN')}`,
+          stepIndex: steps.length,
+          total: steps.length,
+          label: `1930 Report Active — ${raviAcc?.name || 'Ravi'}: Hold ₹${raviRes.hold.toLocaleString('en-IN')}, Free ₹${raviRes.free.toLocaleString('en-IN')}`,
           paused: false,
           done: true,
         });
       }
 
-      const summary = `Victim reports on 1930. ${buildTankNarration(raviAcc, raviRes)}`;
+      const summary = `1930 fraud report active. ${buildTankNarration(raviAcc, raviRes)}`;
       await speakPausable(summary, { enabled: voiceRef.current, silentDelayMs: 1600 });
     } finally {
       pausedRef.current = false;

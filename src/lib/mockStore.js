@@ -337,6 +337,18 @@ export function createMockStore({ persist = true } = {}) {
     return 'mock';
   }
 
+  function getFraudAccountId() {
+    return 'victim';
+  }
+
+  async function setFraudAccountId() {
+    return { ok: true };
+  }
+
+  async function runScenario() {
+    return { ok: false, reason: 'Scenarios require live UPI server mode.' };
+  }
+
   return {
     getState,
     addPayee,
@@ -346,6 +358,9 @@ export function createMockStore({ persist = true } = {}) {
     saveDecision,
     isReported1930,
     report1930,
+    getFraudAccountId,
+    setFraudAccountId,
+    runScenario,
     getMode,
   };
 }
